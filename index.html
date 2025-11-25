@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sreelekha Meenugu | There's a PM Among Us</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Lucide Icons for aesthetic vectors -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom styles for smooth scrolling and font */
+        html {
+            scroll-behavior: smooth;
+        }
+        body {
+            /* Using a deep, space-blue background */
+            font-family: 'Inter', sans-serif;
+            background-color: #0a0e21; /* Deep space blue */
+            color: #e5e5e5; /* Near-white text */
+            overflow-x: hidden; /* Prevent horizontal scroll from crewmate */
+        }
+        
+        /* Custom UI panel style */
+        .task-card {
+            background-color: #1a203c; /* Lighter blue panel */
+            border: 2px solid #3d4b8a; /* UI border */
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+        }
+        .task-card:hover {
+            transform: scale(1.02); /* Subtle lift on hover */
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.6), 0 0 40px rgba(0, 0, 0, 0.8); /* Red "Impostor" glow */
+        }
+
+        /* Highlight colors */
+        .highlight-emergency {
+            color: #e50914; /* Red */
+        }
+        .bg-highlight-emergency {
+            background-color: #e50914;
+        }
+        .hover\:bg-highlight-emergency:hover {
+            background-color: #f40a17;
+        }
+        .highlight-task {
+            color: #f7f369; /* Yellow */
+        }
+        .highlight-crew {
+            color: #39fcfc; /* Cyan */
+        }
+        
+        /* PMP Badge Style */
+        .pmp-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            background-color: #10b981; /* Green/Success color */
+            color: #0a0e21;
+            font-weight: bold;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            line-height: 1;
+            margin-left: 8px;
+            box-shadow: 0 0 5px rgba(16, 185, 129, 0.7);
+        }
+
+        /* --- Custom SVG Logo Styles --- */
+        /* IBM Logo Styles (Simple Blue 'IBM' font) */
+        .logo-ibm {
+            color: #006699; /* IBM Blue */
+            font-family: 'Inter', sans-serif;
+            font-weight: 900;
+            font-size: 3rem; /* Adjust size as needed */
+            line-height: 1;
+            text-shadow: 0 0 5px rgba(0, 102, 153, 0.5);
+            margin-right: 1rem;
+        }
+        /* LTIMindtree Logo Styles (Simple text with a hint of green) */
+        .logo-ltimindtree {
+            color: #14b8a6; /* Teal/Mint Green */
+            font-family: 'Inter', sans-serif;
+            font-weight: 800;
+            font-size: 2.5rem; /* Adjust size as needed */
+            line-height: 1;
+            margin-right: 1rem;
+        }
+        .logo-ltimindtree .lti-text {
+            color: #e5e5e5;
+        }
+
+        /* --- Starry Night Background CSS --- */
+        .star-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 1; /* Below Hero content (z-10) and Crewmates (z-5) */
+        }
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            opacity: var(--opacity, 0.5);
+            animation: twinkle var(--duration, 3s) infinite alternate ease-in-out var(--delay, 0s);
+            /* Increased box-shadow for brighter/more highlighted look */
+            box-shadow: 0 0 8px 3px rgba(255, 255, 255, 0.5), 0 0 2px 0px rgba(255, 255, 255, 0.8);
+        }
+        @keyframes twinkle {
+            0% { transform: scale(1); opacity: var(--opacity, 0.5); }
+            50% { transform: scale(0.6); opacity: calc(var(--opacity, 0.5) * 0.5); }
+            100% { transform: scale(1); opacity: var(--opacity, 0.5); }
+        }
+        /* --- End Starry Night Background CSS --- */
+
+
+        /* --- Hero Background Crewmates (Floating Animation) --- */
+        .hero-crewmate-bg {
+            position: absolute;
+            width: 60px; /* Slightly larger than the footer crewmate */
+            height: 80px;
+            z-index: 5; /* Behind z-10 text, above starry background (z-1) */
+            opacity: 0.7; /* Make them a bit transparent */
+            animation: float-drift 15s infinite ease-in-out;
+        }
+
+        @keyframes float-drift {
+            0% { transform: translateY(0) translateX(0) rotate(0deg); }
+            50% { transform: translateY(-10px) translateX(10px) rotate(2deg); }
+            100% { transform: translateY(0) translateX(0) rotate(0deg); }
+        }
+
+        .crewmate-body-bg {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border: 4px solid rgba(0,0,0,0.5);
+            border-radius: 45% 45% 35% 35%;
+            overflow: hidden;
+        }
+        .crewmate-visor-bg {
+            position: absolute;
+            top: 18px;
+            left: 0px;
+            width: 70%;
+            height: 25px;
+            background-color: #39fcfc;
+            border: 4px solid rgba(0,0,0,0.5);
+            border-radius: 40% 50% 50% 40%;
+            transform: rotate(-5deg);
+        }
+        .crewmate-backpack-bg {
+            position: absolute;
+            top: 25px;
+            left: -15px;
+            width: 15px;
+            height: 45px;
+            border: 4px solid rgba(0,0,0,0.5);
+            border-radius: 20% 0 0 20%;
+            z-index: -1;
+        }
+        /* Color classes for background crewmates */
+        .color-green .crewmate-body-bg, .color-green .crewmate-backpack-bg { background-color: #00ff00; }
+        .color-purple .crewmate-body-bg, .color-purple .crewmate-backpack-bg { background-color: #800080; }
+        .color-yellow .crewmate-body-bg, .color-yellow .crewmate-backpack-bg { background-color: #ffff00; }
+        /* --- End Hero Background Crewmates --- */
+
+
+        /* --- CSS Crewmate (Scrolling Footer Character) --- */
+        .scroll-track {
+            position: fixed;
+            bottom: 10px;
+            left: 0;
+            width: 100%;
+            height: 20px;
+            z-index: 98;
+        }
+        .crewmate {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 40px;
+            height: 55px;
+            z-index: 99;
+            /* Will be controlled by JS */
+            transform: translateX(-50px);
+            transition: transform 0.1s linear;
+        }
+        .crewmate-body {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background-color: #e50914; /* Red crewmate */
+            border: 4px solid #000;
+            border-radius: 45% 45% 35% 35%;
+            overflow: hidden;
+        }
+        .crewmate-visor {
+            position: absolute;
+            top: 12px;
+            left: -5px;
+            width: 70%;
+            height: 18px;
+            background-color: #39fcfc; /* Cyan visor */
+            border: 4px solid #000;
+            border-radius: 40% 50% 50% 40%;
+            transform: rotate(-5deg);
+        }
+        .crewmate-backpack {
+            position: absolute;
+            top: 15px;
+            left: -12px;
+            width: 12px;
+            height: 35px;
+            background-color: #e50914; /* Red backpack */
+            border: 4px solid #000;
+            border-radius: 20% 0 0 20%;
+            z-index: -1;
+        }
+        .crewmate-legs {
+            position: absolute;
+            bottom: -8px;
+            width: 100%;
+            height: 15px;
+            z-index: -2;
+        }
+        .leg {
+            position: absolute;
+            bottom: 0;
+            width: 12px;
+            height: 15px;
+            background-color: #e50914; /* Red legs */
+            border: 4px solid #000;
+            border-radius: 0 0 40% 40%;
+        }
+        .leg-left {
+            left: 5px;
+            animation: walk 0.4s infinite;
+        }
+        .leg-right {
+            right: 5px;
+            animation: walk 0.4s infinite reverse;
+        }
+
+        @keyframes walk {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+            100% { transform: translateY(0); }
+        }
+        /* --- End CSS Crewmate --- */
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Header & Navigation (Fixed top bar for browsing) -->
+    <header class="sticky top-0 z-50 bg-[#0a0e21]/95 backdrop-blur-sm border-b border-[#3d4b8a]/50">
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <a href="#" class="text-3xl font-bold tracking-tight text-white highlight-emergency transition flex items-center space-x-2">
+                <!-- Custom SVG Logo: Crewmate Visor + Checkmark -->
+                <svg width="30" height="30" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" class="text-white">
+                    <!-- Visor Shape (Cyan) -->
+                    <path d="M 5 35 Q 20 15, 75 25 Q 85 40, 70 55 Q 60 65, 5 60 Z" fill="#39fcfc" stroke="#0a0e21" stroke-width="8"/>
+                    <!-- Checkmark (Red, symbolizing task completion/PM role) -->
+                    <path d="M 30 50 L 45 65 L 75 35" stroke="#e50914" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="text-4xl font-extrabold">S</span>reelekha <span class="text-base text-white/70 ml-2">| PMP</span>
+            </a>
+            <div class="hidden md:flex space-x-8">
+                <a href="#about" class="text-sm font-medium hover:text-white highlight-crew transition">Crew Log</a>
+                <a href="#skills" class="text-sm font-medium hover:text-white highlight-crew transition">Task Kit</a>
+                <a href="#projects" class="text-sm font-medium hover:text-white highlight-crew transition">Missions</a>
+                <a href="#certifications" class="text-sm font-medium hover:text-white highlight-crew transition">MedBay Scan</a>
+                <a href="#contact" class="text-sm font-medium hover:text-white highlight-emergency transition">Discuss</a>
+            </div>
+            <!-- Mobile Menu Button -->
+            <button id="menu-button" class="md:hidden text-white focus:outline-none">
+                <i data-lucide="menu" class="w-6 h-6"></i>
+            </button>
+        </nav>
+    </header>
+
+    <!-- Mobile Menu Overlay -->
+    <div id="mobile-menu" class="fixed inset-0 bg-[#0a0e21] z-40 hidden flex-col items-center pt-20 transition-transform duration-300 ease-in-out">
+        <a href="#about" class="text-2xl font-medium text-white py-4 hover:highlight-crew transition" onclick="toggleMenu()">Crew Log</a>
+        <a href="#skills" class="text-2xl font-medium text-white py-4 hover:highlight-crew transition" onclick="toggleMenu()">Task Kit</a>
+        <a href="#projects" class="text-2xl font-medium text-white py-4 hover:highlight-crew transition" onclick="toggleMenu()">Missions</a>
+        <a href="#certifications" class="text-2xl font-medium text-white py-4 hover:highlight-crew transition" onclick="toggleMenu()">MedBay Scan</a>
+        <a href="#contact" class="text-2xl font-medium text-white py-4 hover:highlight-emergency transition" onclick="toggleMenu()">Discuss</a>
+        <button id="close-menu" class="absolute top-4 right-4 text-white focus:outline-none" onclick="toggleMenu()">
+             <i data-lucide="x" class="w-8 h-8"></i>
+        </button>
+    </div>
+
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-0">
+
+        <!-- 1. Hero Section (The Cinematic Header) -->
+        <section id="hero" class="relative text-center py-20 md:py-32">
+            
+            <!-- Starry Night Background Container (Filled by JS) -->
+            <!-- This is the container for the dynamically generated stars -->
+            <div id="star-container" class="star-container"></div>
+
+            <!-- Overlay to deepen the background and make text pop -->
+            <div class="absolute inset-0 bg-black/50 backdrop-blur-sm z-2"></div>
+
+            <!-- Animated Crewmates in Background (z-5) -->
+            <!-- Crewmate 1 (Top Left) - Green -->
+            <div class="hero-crewmate-bg color-green hidden md:block" style="top: 10%; left: 5%; animation-delay: 0s;">
+                <div class="crewmate-body-bg">
+                    <div class="crewmate-visor-bg"></div>
+                </div>
+                <div class="crewmate-backpack-bg"></div>
+            </div>
+            <!-- Crewmate 2 (Top Right) - Purple -->
+            <div class="hero-crewmate-bg color-purple hidden md:block" style="top: 20%; right: 15%; animation-delay: -5s; transform: scaleX(-1);">
+                <div class="crewmate-body-bg">
+                    <div class="crewmate-visor-bg"></div>
+                </div>
+                <div class="crewmate-backpack-bg"></div>
+            </div>
+            <!-- Crewmate 3 (Bottom Right) - Yellow, slightly smaller -->
+            <div class="hero-crewmate-bg color-yellow hidden md:block" style="bottom: 15%; right: 5%; width: 45px; height: 60px; animation-duration: 20s; animation-delay: -10s;">
+                <div class="crewmate-body-bg">
+                    <div class="crewmate-visor-bg"></div>
+                </div>
+                <div class="crewmate-backpack-bg"></div>
+            </div>
+            <!-- End Animated Crewmates -->
+            
+            <div class="relative z-10 max-w-4xl mx-auto px-4">
+                
+                <!-- System Online -->
+                <p class="highlight-task text-lg font-mono uppercase tracking-widest mb-2">System Online: Ready for Deployment</p>
+                
+                <!-- Main Title: Now using font-bold -->
+                <h1 class="text-5xl sm:text-7xl font-bold text-white mb-6 leading-tight drop-shadow-lg">
+                    There is <span class="highlight-crew">1 Project Manager</span> <span class="highlight-emergency">AMONG US.</span>
+                </h1>
+                
+                <!-- Slogan/Description -->
+                <p class="text-xl sm:text-2xl font-light text-gray-300 mb-8 max-w-3xl mx-auto">
+                    Expert in identifying blockers, completing tasks, and ensuring the impostors (bugs) don't win. Delivering missions on time and within budget.
+                </p>
+
+                <!-- Identity Verified -->
+                <p class="text-xl sm:text-2xl font-semibold text-white mb-8 border-t border-b border-gray-600 py-3 inline-block px-4">
+                    Identity Verified: 
+                    <span class="highlight-crew font-extrabold">Sreelekha Meenugu</span>
+                    <span class="pmp-badge">PMP Certified</span>
+                </p>
+
+                <!-- Button (Retained) -->
+                <div class="space-x-4">
+                    <a href="#projects" class="inline-flex items-center px-8 py-4 border border-transparent text-lg font-medium rounded-lg text-white bg-highlight-emergency hover:bg-red-700 transition transform hover:scale-[1.05]">
+                        Review Mission Logs
+                        <i data-lucide="clipboard-list" class="w-5 h-5 ml-2"></i>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. About Me Section (The Plot Summary) -->
+        <section id="about" class="py-20 border-t border-[#3d4b8a]/50">
+            <h2 class="text-3xl font-bold text-white mb-10 text-center uppercase tracking-wider">Crewmate Synopsis</h2>
+            <div class="max-w-4xl mx-auto task-card p-10 rounded-xl">
+                <p class="text-xl text-gray-300 leading-relaxed mb-6 border-l-4 border-highlight-task pl-4">
+                    I am a results-driven **Business Analyst & IT Task Leader** with 4 years of experience completing enterprise IT missions valued at over **\$1M**. I am highly skilled in Agile/Waterfall delivery, requirements gathering (reporting), stakeholder management, and... *not* being an Impostor.
+                </p>
+                <p class="text-xl text-gray-300 leading-relaxed mb-6">
+                    My successful approach has consistently delivered measurable results, including improving **team efficiency by 30%** (fewer emergency meetings!) and reducing manual reporting time by **60% through automation**. I excel at bridging business needs with technical execution to deliver high-impact, on-time solutions.
+                </p>
+                <div class="flex justify-center space-x-8 pt-4">
+                    <a href="https://github.com/SreelekhaPM" target="_blank" class="text-gray-400 hover:highlight-crew transition" title="GitHub (Placeholder)">
+                        <i data-lucide="github" class="w-8 h-8"></i>
+                    </a>
+                    <a href="https://linkedin.com/in/SreelekhaMeenugu" target="_blank" class="text-gray-400 hover:highlight-crew transition" title="LinkedIn">
+                        <i data-lucide="linkedin" class="w-8 h-8"></i>
+                    </a>
+                    <a href="mailto:sreelekhameenugu2@gmail.com" class="text-gray-400 hover:highlight-emergency transition" title="Email: sreelekhameenugu2@gmail.com">
+                        <i data-lucide="mail" class="w-8 h-8"></i>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Skills Section (The Crew & Toolkit) -->
+        <section id="skills" class="py-20 border-t border-[#3d4b8a]/50">
+            <h2 class="text-3xl font-bold text-white mb-10 text-center uppercase tracking-wider">The Crewmate Toolkit</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 max-w-6xl mx-auto">
+
+                <!-- Skill Card 1: Project Methodologies -->
+                <div class="task-card p-6 rounded-lg text-center border-t-4 border-red-600">
+                    <i data-lucide="layers-3" class="w-8 h-8 highlight-emergency mx-auto mb-3"></i>
+                    <h3 class="text-xl font-semibold text-white mb-2">Delivery Methodologies</h3>
+                    <ul class="text-sm text-gray-400 space-y-1">
+                        <li>Agile (Scrum, Kanban)</li>
+                        <li>Waterfall, Hybrid Models</li>
+                        <li>PMBOK, SDLC</li>
+                        <li><span class="highlight-emergency">Change Management</span></li>
+                    </ul>
+                </div>
+
+                <!-- Skill Card 2: Business Analysis -->
+                <div class="task-card p-6 rounded-lg text-center border-t-4 border-cyan-400">
+                    <i data-lucide="clipboard-list" class="w-8 h-8 text-cyan-400 mx-auto mb-3"></i>
+                    <h3 class="text-xl font-semibold text-white mb-2">Business Analysis (Tasks)</h3>
+                    <ul class="text-sm text-gray-400 space-y-1">
+                        <li>Requirements Gathering</li>
+                        <li>BRD/FSD Documentation</li>
+                        <li>User Stories, Use Cases</li>
+                        <li>Gap Analysis, UAT</li>
+                    </ul>
+                </div>
+
+                <!-- Skill Card 3: Tools & Reporting -->
+                <div class="task-card p-6 rounded-lg text-center border-t-4 border-yellow-400">
+                    <i data-lucide="gauge" class="w-8 h-8 text-yellow-400 mx-auto mb-3"></i>
+                    <h3 class="text-xl font-semibold text-white mb-2">Data & Reporting (Logs)</h3>
+                    <ul class="text-sm text-gray-400 space-y-1">
+                        <li>JIRA, Confluence, ServiceNow</li>
+                        <li><span class="highlight-task">Power BI, Tableau</span></li>
+                        <li>Microsoft Project, RAID Logs</li>
+                        <li>Excel (VLOOKUP, Dashboards)</li>
+                    </ul>
+                </div>
+
+                <!-- Skill Card 4: Cloud & Deployment -->
+                <div class="task-card p-6 rounded-lg text-center border-t-4 border-green-500">
+                    <i data-lucide="cloud-cog" class="w-8 h-8 text-green-500 mx-auto mb-3"></i>
+                    <h3 class="text-xl font-semibold text-white mb-2">Infrastructure (Systems)</h3>
+                    <ul class="text-sm text-gray-400 space-y-1">
+                        <li>AWS, Azure Support</li>
+                        <li>Cloud Migration Planning</li>
+                        <li>Infrastructure Monitoring</li>
+                        <li>Process Optimization</li>
+                    </ul>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- 4. Projects/Experience Section (The Featured Titles) -->
+        <section id="projects" class="py-20 border-t border-[#3d4b8a]/50">
+            <h2 class="text-3xl font-bold text-white mb-12 text-center uppercase tracking-wider">Featured Mission Logs</h2>
+            <div class="space-y-16">
+
+                <!-- Experience Card 1: IT Project Manager | IBM (UPDATED WITH LOGO) -->
+                <div class="task-card p-6 md:p-8 rounded-xl md:flex md:space-x-8 hover:ring-2 ring-highlight-emergency">
+                    <div class="md:w-1/3 mb-6 md:mb-0 flex items-center justify-center relative">
+                        <!-- IBM Logo -->
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/5/51/IBM_logo.svg" alt="IBM Logo" class="w-40 h-auto object-contain mx-auto">
+                        <div class="absolute top-0 right-0 bg-highlight-task text-[#0a0e21] text-xs font-bold px-3 py-1 rounded-bl-lg">TASK IN PROGRESS</div>
+                    </div>
+                    <div class="md:w-2/3">
+                        <div class="flex items-center space-x-3 mb-2">
+                            <span class="logo-ibm text-4xl leading-none">IBM</span>
+                            <span class="text-gray-400 text-sm">| Jan 2025 - Present | IT Task Leader</span>
+                        </div>
+                        <h3 class="text-4xl font-bold text-white mb-3">Mission: The 30% Efficiency Gain</h3>
+                        <p class="text-gray-400 mb-4 text-lg">
+                            Directing tasks valued at over **$500K**, focusing on strategic alignment and bridging critical gaps between high-level goals and technical execution across multiple dev teams.
+                        </p>
+                        <ul class="list-disc list-inside text-gray-300 space-y-3 mb-4 pl-4">
+                            <li><i data-lucide="zap" class="w-4 h-4 inline mr-2 highlight-task"></i> <b>Efficiency Surge:</b> Led <b>300+ Agile ceremonies</b>, boosting project throughput by <b>30%</b>.</li>
+                            <li><i data-lucide="bar-chart-2" class="w-4 h-4 inline mr-2 highlight-task"></i> <b>Data Automation:</b> Automated <b>15+ Power BI dashboards</b>, cutting manual reporting time by <b>60%</b>. (Task complete!)</li>
+                            <li><i data-lucide="shield" class="w-4 h-4 inline mr-2 highlight-task"></i> <b>Risk Control:</b> Implemented risk mitigation that avoided potential cost overruns of <b>$250K</b>. (No sabotage here).</li>
+                        </ul>
+                        <div class="flex flex-wrap gap-2 pt-2">
+                            <span class="bg-gray-700/50 text-white text-xs font-medium px-3 py-1 rounded-full border border-highlight-task">Agile Scrum</span>
+                            <span class="bg-gray-700/50 text-white text-xs font-medium px-3 py-1 rounded-full border border-highlight-task">Power BI Automation</span>
+                            <span class="bg-gray-700/50 text-white text-xs font-medium px-3 py-1 rounded-full border border-highlight-task">Stakeholder Management</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Experience Card 2: Project Management Officer (PMO) | LTIMindtree (UPDATED WITH LOGO) -->
+                <div class="task-card p-6 md:p-8 rounded-xl md:flex md:space-x-8 hover:ring-2 ring-highlight-emergency">
+                    <div class="md:w-1/3 mb-6 md:mb-0 flex items-center justify-center relative">
+                        <!-- LTIMindtree Logo -->
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/7/7e/LTIMindtree_logo.svg" alt="LTIMindtree Logo" class="w-40 h-auto object-contain mx-auto">
+                        <div class="absolute top-0 right-0 bg-highlight-crew text-[#0a0e21] text-xs font-bold px-3 py-1 rounded-bl-lg">MISSION COMPLETE</div>
+                    </div>
+                    <div class="md:w-2/3">
+                        <div class="flex items-center space-x-3 mb-2">
+                            <span class="logo-ltimindtree text-4xl leading-none">
+                                <span class="lti-text">LTI</span><span class="text-current">Mindtree</span>
+                            </span>
+                            <span class="text-gray-400 text-sm">| Sep 2020 - Aug 2023 | Project Management Officer (PMO)</span>
+                        </div>
+                        <h3 class="text-4xl font-bold text-white mb-3">Mission: The 99.99% Uptime Story</h3>
+                        <p class="text-gray-400 mb-4 text-lg">
+                            Provided governance for IT transformation missions exceeding **$1M**, guaranteeing strict adherence to quality and financial objectives. All tasks completed.
+                        </p>
+                        <ul class="list-disc list-inside text-gray-300 space-y-3 mb-4 pl-4">
+                            <li><i data-lucide="repeat" class="w-4 h-4 inline mr-2 highlight-crew"></i> <b>Process Optimization:</b> Drove CI initiatives, optimizing workflows to reduce project time by <b>25%</b>.</li>
+                            <li><i data-lucide="target" class="w-4 h-4 inline mr-2 highlight-crew"></i> <b>Milestone Tracking:</b> Leveraged <b>Microsoft Project</b> and <b>JIRA</b> to maintain real-time task transparency.</li>
+                            <li><i data-lucide="cloud-lightning" class="w-4 h-4 inline mr-2 highlight-crew"></i> <b>Deployment Success:</b> Coordinated cloud solution deployments (AWS/Azure) achieving a mission-critical <b>99.99% system uptime</b>.</li>
+                        </ul>
+                        <div class="flex flex-wrap gap-2 pt-2">
+                            <span class="bg-gray-700/50 text-white text-xs font-medium px-3 py-1 rounded-full border border-highlight-crew">PMO Governance</span>
+                            <span class="bg-gray-700/50 text-white text-xs font-medium px-3 py-1 rounded-full border border-highlight-crew">AWS/Azure Deployment</span>
+                            <span class="bg-gray-700/50 text-white text-xs font-medium px-3 py-1 rounded-full border border-highlight-crew">Timeline Compression</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Certifications Section (The Accolades) - UPDATED -->
+        <section id="certifications" class="py-20 border-t border-[#3d4b8a]/50">
+            <h2 class="text-3xl font-bold text-white mb-10 text-center uppercase tracking-wider">MedBay Scan: Cleared</h2>
+            <div class="max-w-4xl mx-auto task-card p-8 rounded-xl">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+                    <!-- PMP Certification Status (Now Complete) -->
+                    <div class="space-y-4 p-4 border rounded-xl border-green-500 bg-[#0a0e21]">
+                        <h3 class="text-2xl font-bold text-green-500 border-b border-green-500 pb-2 flex items-center">
+                            <i data-lucide="check-circle" class="w-6 h-6 mr-3"></i>
+                            PMP Mission Status
+                        </h3>
+                        <p class="text-3xl font-extrabold highlight-task flex items-center">
+                            <i data-lucide="award" class="w-6 h-6 inline mr-2 text-green-500"></i>
+                            COMPLETED
+                        </p>
+                        <p class="text-sm text-gray-400 mt-2 italic">
+                            Successfully passed the Project Management Professional (PMP) examination, validating expertise in leading and directing projects.
+                        </p>
+                    </div>
+                    
+                    <!-- Other Completed Certs -->
+                    <div class="space-y-4 p-4 border rounded-xl border-highlight-crew bg-[#0a0e21]">
+                        <h3 class="text-2xl font-bold text-white border-b border-gray-700 pb-2 flex items-center">
+                            <i data-lucide="check-circle" class="w-5 h-5 mr-3 text-green-500"></i>
+                            Completed Tasks (100% Crewmate)
+                        </h3>
+                        <ul class="text-lg text-gray-300 space-y-2 list-disc list-inside pl-4">
+                            <li>Google Project Management Certificate</li>
+                            <li>Atlassian Agile Project Management</li>
+                            <li>Project Management Essentials - MSI</li>
+                            <li>Microsoft Project (LinkedIn Learning)</li>
+                            <li>Career Essentials in Data Analysis</li>
+                        </ul>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Contact Section (The End Credits) -->
+        <section id="contact" class="py-20 border-t border-[#3d4b8a]/50">
+            <h2 class="text-3xl font-bold text-white mb-10 text-center uppercase tracking-wider highlight-emergency">Call Emergency Meeting</h2>
+            <div class="max-w-xl mx-auto task-card p-10 rounded-xl text-center hover:ring-2 ring-highlight-emergency">
+                <p class="text-xl text-gray-300 mb-6">
+                    Ready to discuss your next high-value mission? I'm available for new opportunities. Let's find the Impostors in your workflow.
+                </p>
+                <a href="mailto:sreelekhameenugu2@gmail.com" class="inline-flex items-center px-8 py-3 border border-transparent text-lg font-medium rounded-lg text-white bg-highlight-emergency hover:bg-red-700 transition transform hover:scale-[1.05]">
+                    <i data-lucide="megaphone" class="w-5 h-5 mr-2"></i>
+                    Discuss Project
+                </a>
+            </div>
+        </section>
+
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-12 border-t border-[#3d4b8a]/50 py-8 text-center text-gray-500 bg-[#0a0e21]">
+        <p class="text-sm">Sreelekha Meenugu &copy; 2025 | Tasks completed. (Probably. Unless...)</p>
+    </footer>
+
+    <!-- Crewmate on a track -->
+    <div class="scroll-track">
+        <div class="crewmate" id="scrolling-crewmate">
+            <div class="crewmate-body">
+                <div class="crewmate-visor"></div>
+            </div>
+            <div class="crewmate-backpack"></div>
+            <div class="crewmate-legs">
+                <div class="leg leg-left"></div>
+                <div class="leg leg-right"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript for Mobile Menu, Lucide Icons, Crewmate Scroll, and Starry Background -->
+    <script>
+        const menuButton = document.getElementById('menu-button');
+        const mobileMenu = document.getElementById('mobile-menu');
+
+        function toggleMenu() {
+            mobileMenu.classList.toggle('hidden');
+        }
+
+        menuButton.addEventListener('click', toggleMenu);
+
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // --- Starry Night Background Generation ---
+        const starContainer = document.getElementById('star-container');
+        const starCount = 120; // Increased star count for density
+
+        function generateStars() {
+            // Clear existing stars if regenerating on resize (optional)
+            starContainer.innerHTML = '';
+            
+            const heroHeight = starContainer.offsetHeight;
+            const heroWidth = starContainer.offsetWidth;
+
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.classList.add('star');
+                
+                // Position
+                const x = Math.random() * 100;
+                const y = Math.random() * 100;
+                
+                // Size: Now between 2px and 4px (bigger)
+                const size = Math.random() * 2 + 2; 
+                
+                // Animation properties
+                const duration = Math.random() * 3 + 2;
+                const delay = Math.random() * 5;
+                
+                // Opacity: Now between 0.5 and 1.0 (brighter)
+                const opacity = Math.random() * 0.5 + 0.5; 
+
+                star.style.left = `${x}%`;
+                star.style.top = `${y}%`;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.setProperty('--duration', `${duration}s`);
+                star.style.setProperty('--delay', `${delay}s`);
+                star.style.setProperty('--opacity', opacity);
+
+                starContainer.appendChild(star);
+            }
+        }
+
+        // Generate stars when the page loads
+        window.addEventListener('load', generateStars);
+        // Regenerate stars on resize to maintain density (optional but good practice)
+        window.addEventListener('resize', generateStars);
+
+
+        // --- Crewmate Scroll Logic (for the footer character) ---
+        window.addEventListener('scroll', () => {
+            const crewmate = document.getElementById('scrolling-crewmate');
+            if (!crewmate) return;
+
+            // Total scrollable height
+            const totalHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            // Current scroll position
+            const scrollY = window.scrollY;
+            // Scroll percentage
+            const scrollPercent = (totalHeight > 0) ? (scrollY / totalHeight) : 0;
+
+            // Total width the crewmate can travel (full width minus its own width)
+            const trackWidth = document.documentElement.clientWidth;
+            const crewmateWidth = crewmate.offsetWidth;
+            const travelWidth = trackWidth - crewmateWidth;
+
+            // Calculate new X position
+            // Start at -50px (off-screen left) and end at full width
+            const newX = -50 + (scrollPercent * (trackWidth + 50));
+
+            // Apply the transform
+            crewmate.style.transform = `translateX(${newX}px)`;
+        });
+    </script>
+</body>
+</html>
